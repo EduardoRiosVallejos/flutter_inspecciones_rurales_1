@@ -55,4 +55,9 @@ class InspectionRepository {
       watchUserInspectionsWithMetadata(String userId) {
     return _inspectionProvider.watchUserInspectionsWithMetadata(userId);
   }
+
+    // Esperar a que Firestore confirme las escrituras pendientes.
+  Future<void> waitForPendingWrites() async {
+    await _inspectionProvider.waitForPendingWrites();
+  }
 }

@@ -8,6 +8,10 @@ import '../models/inspection_model.dart';
 
 class InspectionProvider {
   final FirebaseFirestore _firestore;
+    // Esperar a que Firestore confirme las escrituras pendientes.
+  Future<void> waitForPendingWrites() async {
+    await _firestore.waitForPendingWrites();
+  }
 
   InspectionProvider({FirebaseFirestore? firestore})
       : _firestore = firestore ?? FirebaseFirestore.instance;

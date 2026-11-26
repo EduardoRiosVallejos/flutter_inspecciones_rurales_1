@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../controllers/home_controller.dart';
+import '../../../data/services/connectivity_service.dart';
 
 class HomeView extends GetView<HomeController> {
   const HomeView({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final connectivityService = Get.find<ConnectivityService>();
     return Scaffold(
       appBar: AppBar(
         title: const Text('Inspecciones Rurales'),
@@ -117,18 +119,52 @@ class HomeView extends GetView<HomeController> {
 
             const SizedBox(height: 20),
 
-            Card(
-              child: ListTile(
-                leading: const Icon(
-                  Icons.cloud_done_outlined,
-                  color: Colors.green,
+            Obx(() {
+              final isConnected = connectivityService.isConnected.value;
+
+              return Card(
+                child: ListTile(
+                  leading: Icon(
+                    isConnected ? Icons.wifi : Icons.wifi_off,
+                    color: isConnected ? Colors.green : Colors.red,
+                  ),
+                  title: const Text('Estado de conectividad'),
+                  subtitle: Text(
+                    isConnected ? 'ONLINE' : 'OFFLINE',
+                    style: TextStyle(
+                      color: isConnected ? Colors.green : Colors.red,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
-                title: const Text('Estado de conectividad'),
-                subtitle: const Text(
-                  'Indicador de conectividad pendiente de implementar',
+              );
+            }),
+            const SizedBox(height: 15),
+
+            Obx(() {
+              final isSyncing = controller.isSyncing;
+
+              return SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: isSyncing ? null : controller.syncNow,
+                  icon: isSyncing
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Icon(Icons.sync),
+                  label: Text(
+                    isSyncing
+                        ? 'Sincronizando...'
+                        : 'Sincronizar ahora',
+                  ),
                 ),
-              ),
-            ),
+              );
+            }),
           ],
         ),
       ),
