@@ -74,7 +74,90 @@ class InspectionFormView extends GetView<InspectionFormController> {
                 required: false,
               ),
 
+              Obx(
+                () => Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: Colors.grey.shade300),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(Icons.location_on, color: Colors.blue),
+                          SizedBox(width: 8),
+                          Text(
+                            'Ubicación GPS',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 12),
+
+                      if (controller.latitude.value != null &&
+                          controller.longitude.value != null) ...[
+                        const Text(
+                          'Ubicación capturada correctamente.',
+                          style: TextStyle(color: Colors.green),
+                        ),
+                        const SizedBox(height: 8),
+                        Text('Latitud: ${controller.latitude.value}'),
+                        Text('Longitud: ${controller.longitude.value}'),
+                      ] else
+                        const Text(
+                          'Todavía no se ha capturado la ubicación.',
+                          style: TextStyle(color: Colors.grey),
+                        ),
+
+                      const SizedBox(height: 12),
+
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: controller.isGettingLocation.value
+                              ? null
+                              : controller.captureLocation,
+                          icon: controller.isGettingLocation.value
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.my_location),
+                          label: Text(
+                            controller.isGettingLocation.value
+                                ? 'Obteniendo ubicación...'
+                                : 'Obtener ubicación',
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 8),
+
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: controller.openLocationSettings,
+                          icon: const Icon(Icons.settings),
+                          label: const Text('Abrir ajustes de ubicación'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
               const SizedBox(height: 30),
+
 
               Obx(
                 () => SizedBox(
