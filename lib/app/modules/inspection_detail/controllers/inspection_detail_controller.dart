@@ -1,19 +1,31 @@
 
+import 'dart:io';
+
 import 'package:get/get.dart';
 
 import '../../../data/models/inspection_model.dart';
 import '../../../data/repositories/inspection_repository.dart';
+import '../../../data/repositories/evidence_repository.dart';
+import '../../../data/services/evidence_service.dart';
 
 class InspectionDetailController extends GetxController {
   final InspectionRepository inspectionRepository;
+  final EvidenceRepository evidenceRepository;
+  final EvidenceService evidenceService;
 
   InspectionDetailController({
     required this.inspectionRepository,
+    required this.evidenceRepository,
+    required this.evidenceService,
   });
 
   final Rxn<InspectionModel> inspection = Rxn<InspectionModel>();
   final RxBool isLoading = true.obs;
+  final RxBool isLoadingEvidences = false.obs;
   final RxString errorMessage = ''.obs;
+  final RxString evidenceErrorMessage = ''.obs;
+
+  final RxList<File> evidenceImages = <File>[].obs;
 
   @override
   void onInit() {
@@ -37,11 +49,44 @@ class InspectionDetailController extends GetxController {
       }
 
       inspection.value = result;
+
+      await loadInspectionEvidences(result.id);
     } catch (error) {
       errorMessage.value =
           'No fue posible cargar la inspección.';
     } finally {
       isLoading.value = false;
+    }
+  }
+
+  // Recuperar las fotografías almacenadas localmente.
+  Future<void> loadInspectionEvidences(String inspectionId) async {
+    try {
+      isLoadingEvidences.value = true;
+      evidenceErrorMessage.value = '';
+      evidenceImages.clear();
+
+      final evidences =
+          await evidenceRepository.getInspectionEvidences(
+        inspectionId,
+      );
+
+      for (final evidence in evidences) {
+        final file = await evidenceService.getLocalImage(
+          userId: evidence.userId,
+          inspectionId: evidence.inspectionId,
+          fileName: evidence.fileName,
+        );
+
+        if (await file.exists()) {
+          evidenceImages.add(file);
+        }
+      }
+    } catch (error) {
+      evidenceErrorMessage.value =
+          'No fue posible recuperar las fotografías.';
+    } finally {
+      isLoadingEvidences.value = false;
     }
   }
 

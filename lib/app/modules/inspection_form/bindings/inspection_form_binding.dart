@@ -6,6 +6,9 @@ import '../../../data/repositories/inspection_repository.dart';
 import '../../../data/services/permission_service.dart';
 import '../../../data/services/location_service.dart';
 import '../controllers/inspection_form_controller.dart';
+import '../../../data/providers/evidence_provider.dart';
+import '../../../data/repositories/evidence_repository.dart';
+import '../../../data/services/evidence_service.dart';
 
 class InspectionFormBinding extends Bindings {
   @override
@@ -28,11 +31,30 @@ class InspectionFormBinding extends Bindings {
       () => LocationService(),
     );
 
+    // Registrar el proveedor de evidencias.
+    Get.lazyPut<EvidenceProvider>(
+      () => EvidenceProvider(),
+    );
+
+    // Registrar el repositorio de evidencias.
+    Get.lazyPut<EvidenceRepository>(
+      () => EvidenceRepository(
+        evidenceProvider: Get.find<EvidenceProvider>(),
+      ),
+    );
+
+    // Registrar el servicio de evidencias.
+    Get.lazyPut<EvidenceService>(
+      () => EvidenceService(),
+    );
+
     Get.lazyPut<InspectionFormController>(
       () => InspectionFormController(
         inspectionRepository: Get.find<InspectionRepository>(),
         permissionService: Get.find<PermissionService>(),
         locationService: Get.find<LocationService>(),
+        evidenceRepository: Get.find<EvidenceRepository>(),
+        evidenceService: Get.find<EvidenceService>(),
       ),
     );
   }

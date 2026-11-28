@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../controllers/inspection_form_controller.dart';
+import 'package:image_picker/image_picker.dart';
+import 'dart:io';
 
 class InspectionFormView extends GetView<InspectionFormController> {
   const InspectionFormView({super.key});
@@ -157,6 +159,129 @@ class InspectionFormView extends GetView<InspectionFormController> {
               ),
 
               const SizedBox(height: 30),
+
+Obx(
+  () => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      border: Border.all(color: Colors.grey.shade300),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Row(
+          children: [
+            Icon(Icons.camera_alt, color: Colors.blue),
+            SizedBox(width: 8),
+            Text(
+              'Fotografías y evidencias',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 8),
+
+        Text(
+          '${controller.selectedImages.length} de '
+          '${InspectionFormController.maxEvidenceImages} fotografías seleccionadas',
+          style: const TextStyle(color: Colors.grey),
+        ),
+
+        const SizedBox(height: 16),
+
+        Row(
+          children: [
+            Expanded(
+              child: ElevatedButton.icon(
+                onPressed: controller.isPickingImage.value ||
+                        controller.selectedImages.length >=
+                            InspectionFormController.maxEvidenceImages
+                    ? null
+                    : () => controller.addEvidence(ImageSource.camera),
+                icon: const Icon(Icons.camera_alt),
+                label: const Text('Cámara'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: controller.isPickingImage.value ||
+                        controller.selectedImages.length >=
+                            InspectionFormController.maxEvidenceImages
+                    ? null
+                    : () => controller.addEvidence(ImageSource.gallery),
+                icon: const Icon(Icons.photo_library),
+                label: const Text('Galería'),
+              ),
+            ),
+          ],
+        ),
+
+        if (controller.isPickingImage.value) ...[
+          const SizedBox(height: 12),
+          const Center(
+            child: CircularProgressIndicator(),
+          ),
+        ],
+
+        if (controller.selectedImages.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: List.generate(
+              controller.selectedImages.length,
+              (index) {
+                final image = controller.selectedImages[index];
+
+                return Stack(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.file(
+                        File(image.path),
+                        width: 100,
+                        height: 100,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                    Positioned(
+                      top: 4,
+                      right: 4,
+                      child: GestureDetector(
+                        onTap: () => controller.removeEvidence(index),
+                        child: Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: const BoxDecoration(
+                            color: Colors.red,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.close,
+                            color: Colors.white,
+                            size: 18,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+      ],
+    ),
+  ),
+),
+
+const SizedBox(height: 30),
 
 
               Obx(
