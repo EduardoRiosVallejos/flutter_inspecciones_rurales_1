@@ -69,25 +69,36 @@ class EvidenceModel {
     };
   }
 
-  EvidenceModel copyWith({
-    String? downloadUrl,
-    String? uploadStatus,
-    DateTime? uploadedAt,
-    String? lastError,
-  }) {
-    return EvidenceModel(
-      id: id,
-      inspectionId: inspectionId,
-      userId: userId,
-      fileName: fileName,
-      storagePath: storagePath,
-      downloadUrl: downloadUrl ?? this.downloadUrl,
-      mimeType: mimeType,
-      fileSize: fileSize,
-      capturedAt: capturedAt,
-      uploadStatus: uploadStatus ?? this.uploadStatus,
-      uploadedAt: uploadedAt ?? this.uploadedAt,
-      lastError: lastError,
-    );
-  }
+
+EvidenceModel copyWith({
+  String? downloadUrl,
+  String? uploadStatus,
+  DateTime? uploadedAt,
+  String? lastError,
+  bool clearDownloadUrl = false,
+  bool clearUploadedAt = false,
+  bool clearLastError = false,
+}) {
+  return EvidenceModel(
+    id: id,
+    inspectionId: inspectionId,
+    userId: userId,
+    fileName: fileName,
+    storagePath: storagePath,
+    downloadUrl: clearDownloadUrl
+        ? null
+        : downloadUrl ?? this.downloadUrl,
+    mimeType: mimeType,
+    fileSize: fileSize,
+    capturedAt: capturedAt,
+    uploadStatus: uploadStatus ?? this.uploadStatus,
+    uploadedAt: clearUploadedAt
+        ? null
+        : uploadedAt ?? this.uploadedAt,
+    lastError: clearLastError
+        ? null
+        : lastError ?? this.lastError,
+  );
+}
+
 }

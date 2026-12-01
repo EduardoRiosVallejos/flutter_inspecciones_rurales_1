@@ -20,8 +20,8 @@ class EvidenceRepository {
   }
 
   // Actualizar evidencia.
-  void updateEvidence(EvidenceModel evidence) {
-    _evidenceProvider.updateEvidence(evidence);
+  Future<void> updateEvidence(EvidenceModel evidence) async {
+    await _evidenceProvider.updateEvidence(evidence);
   }
 
   // Obtener evidencia por ID.

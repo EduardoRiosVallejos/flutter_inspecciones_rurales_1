@@ -46,23 +46,21 @@ class EvidenceProvider {
     );
   }
 
-  // Actualizar una evidencia existente.
-  void updateEvidence(EvidenceModel evidence) {
+  Future<void> updateEvidence(EvidenceModel evidence) async {
     debugPrint('ACTUALIZACIÓN DE EVIDENCIA: ${evidence.id}');
 
-    final updateFuture = _evidencesCollection(evidence.inspectionId)
-        .doc(evidence.id)
-        .update(evidence.toFirestore());
+    try {
+      await _evidencesCollection(evidence.inspectionId)
+          .doc(evidence.id)
+          .update(evidence.toFirestore());
 
-    unawaited(
-      updateFuture.then((_) {
-        debugPrint('EVIDENCIA ACTUALIZADA: ${evidence.id}');
-      }).catchError((Object error) {
-        debugPrint(
-          'ERROR AL ACTUALIZAR EVIDENCIA ${evidence.id}: $error',
-        );
-      }),
-    );
+      debugPrint('EVIDENCIA ACTUALIZADA: ${evidence.id}');
+    } catch (error) {
+      debugPrint(
+        'ERROR AL ACTUALIZAR EVIDENCIA ${evidence.id}: $error',
+      );
+      rethrow;
+    }
   }
 
   // Obtener una evidencia por su ID.

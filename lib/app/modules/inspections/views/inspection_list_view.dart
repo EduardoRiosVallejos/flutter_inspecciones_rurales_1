@@ -1,10 +1,8 @@
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../controllers/inspection_list_controller.dart';
 import '../../../routes/app_routes.dart';
-
 import '../../../widgets/sync_status_badge.dart';
 
 class InspectionListView extends GetView<InspectionListController> {
@@ -20,8 +18,12 @@ class InspectionListView extends GetView<InspectionListController> {
       body: Obx(() {
         return Column(
           children: [
-            // Panel de diagnóstico Offline First.
-            _buildOfflineDiagnostic(),
+            // Mostrar diagnóstico solamente cuando el teclado esté cerrado.
+            if (MediaQuery.of(context).viewInsets.bottom == 0)
+              _buildOfflineDiagnostic(),
+
+            // Filtros del historial.
+            _buildHistoryFilters(context),
 
             // Contenido principal.
             Expanded(
@@ -57,17 +59,14 @@ class InspectionListView extends GetView<InspectionListController> {
                 ],
               ),
               const SizedBox(height: 12),
-
               Text(
                 'Origen de datos: ${controller.isFromCache.value ? "Caché local" : "Servidor"}',
               ),
               const SizedBox(height: 6),
-
               Text(
                 'Escrituras pendientes: ${controller.hasPendingWrites.value ? "Sí" : "No"}',
               ),
               const SizedBox(height: 6),
-
               Text(
                 'Inspecciones con cambios pendientes: ${controller.pendingInspectionsCount.value}',
               ),
@@ -76,6 +75,163 @@ class InspectionListView extends GetView<InspectionListController> {
         ),
       );
     });
+  }
+
+  Widget _buildHistoryFilters(BuildContext context) {
+    return Card(
+      margin: const EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: 4,
+      ),
+      child: ExpansionTile(
+        initiallyExpanded: false,
+        maintainState: true,
+        leading: const Icon(Icons.filter_list),
+        title: const Text(
+          'Buscar y filtrar',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 15,
+          ),
+        ),
+        childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        children: [
+          TextField(
+            controller: controller.titleSearchController,
+            decoration: const InputDecoration(
+              labelText: 'Título',
+              prefixIcon: Icon(Icons.search),
+              border: OutlineInputBorder(),
+              isDense: true,
+              contentPadding: EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
+            ),
+            onChanged: controller.updateTitleFilter,
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: controller.typeSearchController,
+            decoration: const InputDecoration(
+              labelText: 'Tipo',
+              prefixIcon: Icon(Icons.category_outlined),
+              border: OutlineInputBorder(),
+              isDense: true,
+              contentPadding: EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
+            ),
+            onChanged: controller.updateTypeFilter,
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Obx(
+                  () => OutlinedButton(
+                    onPressed: () => _selectStartDate(context),
+                    child: Text(
+                      controller.startDateFilter.value == null
+                          ? 'Desde'
+                          : _formatDate(controller.startDateFilter.value!),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Obx(
+                  () => OutlinedButton(
+                    onPressed: () => _selectEndDate(context),
+                    child: Text(
+                      controller.endDateFilter.value == null
+                          ? 'Hasta'
+                          : _formatDate(controller.endDateFilter.value!),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          Obx(() {
+            if (controller.startDateFilter.value == null &&
+                controller.endDateFilter.value == null) {
+              return const SizedBox.shrink();
+            }
+
+            return Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: () {
+                  controller.updateStartDate(null);
+                  controller.updateEndDate(null);
+                },
+                icon: const Icon(Icons.clear),
+                label: const Text('Quitar fechas'),
+              ),
+            );
+          }),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: controller.clearFilters,
+              icon: const Icon(Icons.restart_alt),
+              label: const Text('Restablecer filtros'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _selectStartDate(BuildContext context) async {
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: controller.startDateFilter.value ?? DateTime.now(),
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+
+    if (selected == null) return;
+
+    final endDate = controller.endDateFilter.value;
+
+    if (endDate != null && selected.isAfter(endDate)) {
+      Get.snackbar(
+        'Fecha no válida',
+        'La fecha inicial no puede ser posterior a la fecha final.',
+      );
+      return;
+    }
+
+    controller.updateStartDate(selected);
+  }
+
+  Future<void> _selectEndDate(BuildContext context) async {
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: controller.endDateFilter.value ??
+          controller.startDateFilter.value ??
+          DateTime.now(),
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+
+    if (selected == null) return;
+
+    final startDate = controller.startDateFilter.value;
+
+    if (startDate != null && selected.isBefore(startDate)) {
+      Get.snackbar(
+        'Fecha no válida',
+        'La fecha final no puede ser anterior a la fecha inicial.',
+      );
+      return;
+    }
+
+    controller.updateEndDate(selected);
   }
 
   // Construir el listado y sus estados.
@@ -116,26 +272,17 @@ class InspectionListView extends GetView<InspectionListController> {
 
     if (controller.inspections.isEmpty) {
       return const Center(
+        child: Text('No tienes inspecciones registradas.'),
+      );
+    }
+
+    if (controller.filteredInspections.isEmpty) {
+      return const Center(
         child: Padding(
           padding: EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.assignment_outlined,
-                size: 64,
-                color: Colors.grey,
-              ),
-              SizedBox(height: 16),
-              Text(
-                'No tienes inspecciones registradas.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 16,
-                  color: Colors.grey,
-                ),
-              ),
-            ],
+          child: Text(
+            'No hay inspecciones que coincidan con los filtros.',
+            textAlign: TextAlign.center,
           ),
         ),
       );
@@ -143,9 +290,9 @@ class InspectionListView extends GetView<InspectionListController> {
 
     return ListView.builder(
       padding: const EdgeInsets.all(16),
-      itemCount: controller.inspections.length,
+      itemCount: controller.filteredInspections.length,
       itemBuilder: (context, index) {
-        final inspection = controller.inspections[index];
+        final inspection = controller.filteredInspections[index];
 
         return Card(
           margin: const EdgeInsets.only(bottom: 12),
@@ -185,7 +332,6 @@ class InspectionListView extends GetView<InspectionListController> {
                     'Fecha: ${_formatDate(inspection.createdAt)}',
                   ),
                   const SizedBox(height: 8),
-
                   if (controller.pendingInspectionIds.contains(inspection.id))
                     const SyncStatusBadge(isPending: true)
                   else if (!controller.isFromCache.value)

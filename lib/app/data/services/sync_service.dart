@@ -2,19 +2,21 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:get/get.dart';
 import 'package:flutter/foundation.dart';
+
 import 'connectivity_service.dart';
+import 'evidence_sync_service.dart';
 
 class SyncService extends GetxService {
   final ConnectivityService connectivityService;
+  final EvidenceSyncService evidenceSyncService;
 
   SyncService({
     required this.connectivityService,
+    required this.evidenceSyncService,
   });
 
-  // Indica si existe un proceso de sincronización en curso.
   final RxBool isSyncing = false.obs;
 
-  // Indica si se puede iniciar una sincronización.
   bool get canSync => connectivityService.isConnected.value;
 
   @override
@@ -27,7 +29,6 @@ class SyncService extends GetxService {
     _listenToConnectivity();
   }
 
-  // Escuchar cambios de conexión e iniciar sincronización automática.
   void _listenToConnectivity() {
     ever<bool>(connectivityService.isConnected, (isConnected) {
       if (isConnected) {
@@ -36,17 +37,16 @@ class SyncService extends GetxService {
         );
 
         syncPendingWrites().then((_) {
-          debugPrint('Sincronización automática completada.');
+          debugPrint('SINCRONIZACIÓN AUTOMÁTICA COMPLETADA');
         }).catchError((error) {
-          debugPrint('Error en sincronización automática: $error');
+          debugPrint('ERROR EN SINCRONIZACIÓN AUTOMÁTICA: $error');
         });
       } else {
-        debugPrint('Se perdió la conexión.');
+        debugPrint('SE PERDIÓ LA CONEXIÓN');
       }
     });
   }
 
-  // Esperar a que Firestore confirme las escrituras pendientes.
   Future<void> syncPendingWrites() async {
     if (!canSync) {
       throw StateError('No hay conexión de red disponible.');
@@ -62,6 +62,12 @@ class SyncService extends GetxService {
       await FirebaseFirestore.instance
           .waitForPendingWrites()
           .timeout(const Duration(seconds: 30));
+
+      debugPrint('ESCRITURAS PENDIENTES DE FIRESTORE CONFIRMADAS');
+
+      await evidenceSyncService.checkPendingEvidences();
+
+      debugPrint('REVISIÓN DE EVIDENCIAS FINALIZADA');
     } finally {
       isSyncing.value = false;
     }

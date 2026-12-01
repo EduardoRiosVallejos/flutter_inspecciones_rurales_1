@@ -9,6 +9,7 @@ import '../controllers/inspection_form_controller.dart';
 import '../../../data/providers/evidence_provider.dart';
 import '../../../data/repositories/evidence_repository.dart';
 import '../../../data/services/evidence_service.dart';
+import '../../../data/services/evidence_storage_service.dart';
 
 class InspectionFormBinding extends Bindings {
   @override
@@ -46,6 +47,11 @@ class InspectionFormBinding extends Bindings {
     // Registrar el servicio de evidencias.
     Get.lazyPut<EvidenceService>(
       () => EvidenceService(),
+    );
+
+    // Registrar el servicio de almacenamiento en Firebase Storage.
+    Get.lazyPut<EvidenceStorageService>(
+      () => EvidenceStorageService(),
     );
 
     Get.lazyPut<InspectionFormController>(
