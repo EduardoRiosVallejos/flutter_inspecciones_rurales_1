@@ -96,4 +96,23 @@ class EvidenceService {
 
     return await file.exists();
   }
+
+  // Eliminar las fotografías locales de una inspección.
+  Future<void> deleteLocalEvidenceDirectory({
+    required String userId,
+    required String inspectionId,
+  }) async {
+    final appDirectory = await getApplicationDocumentsDirectory();
+
+    final evidenceDirectory = Directory(
+      '${appDirectory.path}${Platform.pathSeparator}'
+      'evidences${Platform.pathSeparator}'
+      '$userId${Platform.pathSeparator}'
+      '$inspectionId',
+    );
+
+    if (await evidenceDirectory.exists()) {
+      await evidenceDirectory.delete(recursive: true);
+    }
+  }
 }

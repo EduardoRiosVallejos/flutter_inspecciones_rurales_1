@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -8,10 +7,6 @@ import '../models/inspection_model.dart';
 
 class InspectionProvider {
   final FirebaseFirestore _firestore;
-    // Esperar a que Firestore confirme las escrituras pendientes.
-  Future<void> waitForPendingWrites() async {
-    await _firestore.waitForPendingWrites();
-  }
 
   InspectionProvider({FirebaseFirestore? firestore})
       : _firestore = firestore ?? FirebaseFirestore.instance;
@@ -20,6 +15,11 @@ class InspectionProvider {
       get _inspectionsCollection =>
           _firestore.collection('inspections');
 
+  // Esperar a que Firestore confirme las escrituras pendientes.
+  Future<void> waitForPendingWrites() async {
+    await _firestore.waitForPendingWrites();
+  }
+
   // Generar ID antes de guardar la inspección.
   String generateInspectionId() {
     return _inspectionsCollection.doc().id;
@@ -27,7 +27,9 @@ class InspectionProvider {
 
   // Crear inspección sin esperar la confirmación del servidor.
   void createInspection(InspectionModel inspection) {
-    debugPrint('INSPECCIÓN ENVIADA A FIRESTORE: ${inspection.id}');
+    debugPrint(
+      'INSPECCIÓN ENVIADA A FIRESTORE: ${inspection.id}',
+    );
 
     final writeFuture = _inspectionsCollection
         .doc(inspection.id)
@@ -45,7 +47,6 @@ class InspectionProvider {
       }),
     );
   }
-
 
   // Actualizar una inspección existente.
   void updateInspection(InspectionModel inspection) {
@@ -68,29 +69,52 @@ class InspectionProvider {
     );
   }
 
-  // Eliminar una inspección existente.
-  void deleteInspection(String inspectionId) {
-    debugPrint('ELIMINACIÓN ENVIADA: $inspectionId');
+  // Eliminar definitivamente una inspección de Firestore.
+  // Este método espera la confirmación de la operación.
+  Future<void> deleteInspection(String inspectionId) async {
+    debugPrint('ELIMINACIÓN FINAL SOLICITADA: $inspectionId');
 
-    final deleteFuture =
-        _inspectionsCollection.doc(inspectionId).delete();
+    try {
+      await _inspectionsCollection.doc(inspectionId).delete();
 
-    unawaited(
-      deleteFuture.then((_) {
-        debugPrint(
-          'INSPECCIÓN ELIMINADA DE FIRESTORE: $inspectionId',
-        );
-      }).catchError((Object error) {
-        debugPrint(
-          'ERROR AL ELIMINAR INSPECCIÓN $inspectionId: $error',
-        );
-      }),
-    );
+      debugPrint(
+        'INSPECCIÓN ELIMINADA DE FIRESTORE: $inspectionId',
+      );
+    } catch (error) {
+      debugPrint(
+        'ERROR AL ELIMINAR INSPECCIÓN $inspectionId: $error',
+      );
+      rethrow;
+    }
+  }
+
+  // Marcar una inspección para eliminarla posteriormente.
+  Future<void> markInspectionPendingDelete(
+    String inspectionId,
+  ) async {
+    debugPrint('ELIMINACIÓN PENDIENTE: $inspectionId');
+
+    try {
+      await _inspectionsCollection.doc(inspectionId).update({
+        'isPendingDelete': true,
+        'updatedAt': Timestamp.fromDate(DateTime.now()),
+      });
+
+      debugPrint(
+        'MARCA DE ELIMINACIÓN SINCRONIZADA: $inspectionId',
+      );
+    } catch (error) {
+      debugPrint(
+        'ERROR AL MARCAR ELIMINACIÓN $inspectionId: $error',
+      );
+      rethrow;
+    }
   }
 
   // Obtener una inspección por su ID.
   Future<InspectionModel?> getInspection(String id) async {
-    final document = await _inspectionsCollection.doc(id).get();
+    final document =
+        await _inspectionsCollection.doc(id).get();
 
     if (!document.exists || document.data() == null) {
       return null;
@@ -138,7 +162,6 @@ class InspectionProvider {
               .toList(),
         );
   }
-    // Escuchar inspecciones conservando los metadatos de Firestore.
   Stream<QuerySnapshot<Map<String, dynamic>>>
       watchUserInspectionsWithMetadata(String userId) {
     return _inspectionsCollection

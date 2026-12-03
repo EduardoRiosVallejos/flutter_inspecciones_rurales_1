@@ -1,7 +1,7 @@
-
 import '../models/inspection_model.dart';
 import '../providers/inspection_provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'dart:async';
 
 class InspectionRepository {
   final InspectionProvider _inspectionProvider;
@@ -25,10 +25,18 @@ class InspectionRepository {
     _inspectionProvider.updateInspection(inspection);
   }
 
-
   // Eliminar una inspección existente.
-  void deleteInspection(String inspectionId) {
-    _inspectionProvider.deleteInspection(inspectionId);
+  Future<void> deleteInspection(String inspectionId) async {
+    await _inspectionProvider.deleteInspection(inspectionId);
+  }
+
+  // Marcar una inspección para eliminarla posteriormente.
+  Future<void> markInspectionPendingDelete(
+    String inspectionId,
+  ) async {
+    await _inspectionProvider.markInspectionPendingDelete(
+      inspectionId,
+    );
   }
 
   // Obtener inspección por ID.
@@ -50,13 +58,16 @@ class InspectionRepository {
     return _inspectionProvider.watchUserInspections(userId);
   }
 
-    // Escuchar inspecciones conservando los metadatos de Firestore.
+
+  // Escuchar inspecciones conservando los metadatos de Firestore.
   Stream<QuerySnapshot<Map<String, dynamic>>>
       watchUserInspectionsWithMetadata(String userId) {
-    return _inspectionProvider.watchUserInspectionsWithMetadata(userId);
+    return _inspectionProvider
+        .watchUserInspectionsWithMetadata(userId);
   }
 
-    // Esperar a que Firestore confirme las escrituras pendientes.
+
+  // Esperar a que Firestore confirme las escrituras pendientes.
   Future<void> waitForPendingWrites() async {
     await _inspectionProvider.waitForPendingWrites();
   }

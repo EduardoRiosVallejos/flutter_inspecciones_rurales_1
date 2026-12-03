@@ -53,13 +53,39 @@ class EvidenceSyncService {
       int uploadedCount = 0;
       int failedCount = 0;
       int missingFilesCount = 0;
+      int deletedInspectionsCount = 0;
+      int failedDeletionsCount = 0;
 
       for (final inspection in inspections) {
+        // Procesar primero las inspecciones pendientes
+        // de eliminación.
+        if (inspection.isPendingDelete) {
+          debugPrint(
+            'PROCESANDO ELIMINACIÓN: ${inspection.id}',
+          );
+
+          final deleted = await _processPendingDeletion(
+            inspection.id,
+            currentUser.uid,
+          );
+
+          if (deleted) {
+            deletedInspectionsCount++;
+          } else {
+            failedDeletionsCount++;
+          }
+
+          // No intentar subir evidencias de esta inspección.
+          continue;
+        }
+
         final evidences = await _evidenceRepository
             .getInspectionEvidences(inspection.id);
 
         for (final evidence in evidences) {
-          if (evidence.uploadStatus != 'pending') continue;
+          if (evidence.uploadStatus != 'pending') {
+            continue;
+          }
 
           pendingCount++;
 
@@ -110,7 +136,9 @@ class EvidenceSyncService {
 
             uploadedCount++;
 
-            debugPrint('EVIDENCIA SINCRONIZADA: ${evidence.id}');
+            debugPrint(
+              'EVIDENCIA SINCRONIZADA: ${evidence.id}',
+            );
           } catch (error) {
             failedCount++;
 
@@ -126,7 +154,8 @@ class EvidenceSyncService {
               );
             } catch (updateError) {
               debugPrint(
-                'NO SE PUDO GUARDAR EL ERROR EN FIRESTORE: $updateError',
+                'NO SE PUDO GUARDAR EL ERROR EN FIRESTORE: '
+                '$updateError',
               );
             }
           }
@@ -138,11 +167,89 @@ class EvidenceSyncService {
       debugPrint('EVIDENCIAS SUBIDAS: $uploadedCount');
       debugPrint('EVIDENCIAS CON ERROR: $failedCount');
       debugPrint('ARCHIVOS LOCALES FALTANTES: $missingFilesCount');
+      debugPrint(
+        'INSPECCIONES ELIMINADAS: $deletedInspectionsCount',
+      );
+      debugPrint(
+        'ELIMINACIONES CON ERROR: $failedDeletionsCount',
+      );
     } catch (error) {
-      debugPrint('ERROR EN SINCRONIZACIÓN DE EVIDENCIAS: $error');
+      debugPrint(
+        'ERROR EN SINCRONIZACIÓN DE EVIDENCIAS: $error',
+      );
       rethrow;
     } finally {
       _isChecking = false;
+    }
+  }
+
+  /// Elimina una inspección pendiente y todas sus evidencias.
+  ///
+  /// Si alguna operación falla, la inspección permanece marcada
+  /// para que pueda intentarse nuevamente en otra sincronización.
+  Future<bool> _processPendingDeletion(
+    String inspectionId,
+    String userId,
+  ) async {
+    try {
+      final evidences = await _evidenceRepository
+          .getInspectionEvidences(inspectionId);
+
+      final expectedStoragePrefix =
+          'users/$userId/inspections/$inspectionId/evidences/';
+
+      // Primero eliminar cada archivo remoto y su documento.
+      for (final evidence in evidences) {
+        final storagePath = evidence.storagePath;
+
+        // Validar que la ruta corresponda a esta inspección.
+        if (!storagePath.startsWith(expectedStoragePrefix) ||
+            storagePath.contains('..')) {
+          throw Exception(
+            'Ruta de Storage no válida para la evidencia '
+            '${evidence.id}.',
+          );
+        }
+
+        await _evidenceStorageService.deleteEvidence(
+          storagePath: storagePath,
+        );
+
+        await _evidenceRepository.deleteEvidenceDocument(
+          inspectionId,
+          evidence.id,
+        );
+
+        debugPrint(
+          'EVIDENCIA ELIMINADA COMPLETAMENTE: ${evidence.id}',
+        );
+      }
+
+      // Después de eliminar las evidencias remotas,
+      // limpiar los archivos guardados en el dispositivo.
+      await _evidenceService.deleteLocalEvidenceDirectory(
+        userId: userId,
+        inspectionId: inspectionId,
+      );
+
+      // La inspección se elimina al final.
+      await _inspectionRepository.deleteInspection(
+        inspectionId,
+      );
+
+      debugPrint(
+        'INSPECCIÓN ELIMINADA COMPLETAMENTE: $inspectionId',
+      );
+
+      return true;
+    } catch (error) {
+      debugPrint(
+        'ERROR AL ELIMINAR INSPECCIÓN $inspectionId: $error',
+      );
+
+      // No borrar la inspección si algo falló.
+      // Se conservará para volver a intentarlo.
+      return false;
     }
   }
 }

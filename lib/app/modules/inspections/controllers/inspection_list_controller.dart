@@ -80,14 +80,16 @@ class InspectionListController extends GetxController {
         .watchUserInspectionsWithMetadata(currentUser.uid)
         .listen(
       (snapshot) {
-        // Actualizar la lista de inspecciones.
+        // Actualizar la lista de inspecciones excluyendo pendientes de eliminación.
         inspections.assignAll(
-          snapshot.docs.map(
-            (document) => InspectionModel.fromFirestore(
-              document.data(),
-              document.id,
-            ),
-          ),
+          snapshot.docs
+              .map(
+                (document) => InspectionModel.fromFirestore(
+                  document.data(),
+                  document.id,
+                ),
+              )
+              .where((inspection) => !inspection.isPendingDelete),
         );
 
         // Actualizar resultados del historial.

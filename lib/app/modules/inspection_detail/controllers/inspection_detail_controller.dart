@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:get/get.dart';
@@ -7,6 +6,7 @@ import '../../../data/models/inspection_model.dart';
 import '../../../data/repositories/inspection_repository.dart';
 import '../../../data/repositories/evidence_repository.dart';
 import '../../../data/services/evidence_service.dart';
+import '../../../data/services/sync_service.dart';
 
 class InspectionDetailController extends GetxController {
   final InspectionRepository inspectionRepository;
@@ -90,20 +90,53 @@ class InspectionDetailController extends GetxController {
     }
   }
 
-  // Eliminar la inspección actual.
-  void deleteInspection() {
-    final currentInspection = inspection.value;
+  // Marcar la inspección como pendiente de eliminación.
 
-    if (currentInspection == null) return;
+Future<void> deleteInspection() async {
+  final currentInspection = inspection.value;
 
-    inspectionRepository.deleteInspection(currentInspection.id);
+  if (currentInspection == null) return;
 
-    Get.back();
+  try {
+    // Marcar primero la inspección como pendiente.
+    await inspectionRepository.markInspectionPendingDelete(
+      currentInspection.id,
+    );
 
     Get.snackbar(
-      'Inspección eliminada',
-      'La solicitud de eliminación se realizó correctamente.',
+      'Eliminación pendiente',
+      'La inspección se marcó para eliminarse.',
+      duration: const Duration(seconds: 3),
+    );
+
+    // Iniciar la sincronización inmediatamente si hay conexión.
+    try {
+      final syncService = Get.find<SyncService>();
+
+      if (syncService.canSync && !syncService.isSyncing.value) {
+        await syncService.syncPendingWrites();
+      } else if (!syncService.canSync) {
+        Get.snackbar(
+          'Sin conexión',
+          'La inspección se eliminará cuando vuelva la conexión.',
+        );
+      }
+    } catch (syncError) {
+      Get.snackbar(
+        'Sincronización pendiente',
+        'La inspección se intentará eliminar nuevamente.',
+      );
+
+      // El error se conserva en consola para diagnóstico.
+      print('ERROR AL SINCRONIZAR EL BORRADO: $syncError');
+    }
+  } catch (error) {
+    Get.snackbar(
+      'Error',
+      'No se pudo marcar la inspección para eliminar.',
       duration: const Duration(seconds: 4),
     );
   }
+}
+
 }

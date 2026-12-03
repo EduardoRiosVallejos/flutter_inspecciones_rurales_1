@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -58,6 +57,30 @@ class EvidenceProvider {
     } catch (error) {
       debugPrint(
         'ERROR AL ACTUALIZAR EVIDENCIA ${evidence.id}: $error',
+      );
+      rethrow;
+    }
+  }
+
+  // Eliminar el documento de una evidencia en Firestore.
+  Future<void> deleteEvidenceDocument(
+    String inspectionId,
+    String evidenceId,
+  ) async {
+    debugPrint('ELIMINACIÓN DE EVIDENCIA: $evidenceId');
+
+    try {
+      await _evidencesCollection(inspectionId)
+          .doc(evidenceId)
+          .delete();
+
+      debugPrint(
+        'DOCUMENTO DE EVIDENCIA ELIMINADO: $evidenceId',
+      );
+    } catch (error) {
+      debugPrint(
+        'ERROR AL ELIMINAR DOCUMENTO DE EVIDENCIA '
+        '$evidenceId: $error',
       );
       rethrow;
     }

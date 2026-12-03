@@ -1,4 +1,3 @@
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class InspectionModel {
@@ -13,6 +12,7 @@ class InspectionModel {
   final double? longitude;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final bool isPendingDelete;
 
   InspectionModel({
     required this.id,
@@ -26,6 +26,7 @@ class InspectionModel {
     this.longitude,
     required this.createdAt,
     required this.updatedAt,
+    this.isPendingDelete = false,
   });
 
   factory InspectionModel.fromFirestore(
@@ -44,6 +45,7 @@ class InspectionModel {
       longitude: (data['longitude'] as num?)?.toDouble(),
       createdAt: (data['createdAt'] as Timestamp).toDate(),
       updatedAt: (data['updatedAt'] as Timestamp).toDate(),
+      isPendingDelete: data['isPendingDelete'] as bool? ?? false,
     );
   }
 
@@ -60,6 +62,7 @@ class InspectionModel {
       'longitude': longitude,
       'createdAt': Timestamp.fromDate(createdAt),
       'updatedAt': Timestamp.fromDate(updatedAt),
+      'isPendingDelete': isPendingDelete,
     };
   }
 
@@ -72,6 +75,7 @@ class InspectionModel {
     double? latitude,
     double? longitude,
     DateTime? updatedAt,
+    bool? isPendingDelete,
   }) {
     return InspectionModel(
       id: id,
@@ -85,6 +89,7 @@ class InspectionModel {
       longitude: longitude ?? this.longitude,
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      isPendingDelete: isPendingDelete ?? this.isPendingDelete,
     );
   }
 }

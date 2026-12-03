@@ -44,6 +44,19 @@ class EvidenceRepository {
     );
   }
 
+
+  // Eliminar el documento de una evidencia.
+  Future<void> deleteEvidenceDocument(
+    String inspectionId,
+    String evidenceId,
+  ) async {
+    await _evidenceProvider.deleteEvidenceDocument(
+      inspectionId,
+      evidenceId,
+    );
+  }
+
+
   // Escuchar evidencias en tiempo real.
   Stream<List<EvidenceModel>> watchInspectionEvidences(
     String inspectionId,

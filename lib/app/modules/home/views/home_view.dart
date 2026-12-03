@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -62,13 +61,13 @@ class HomeView extends GetView<HomeController> {
 
             const SizedBox(height: 15),
 
-            Row(
+            Obx(() => Row(
               children: [
                 Expanded(
                   child: _buildSummaryCard(
                     icon: Icons.fact_check,
                     title: 'Inspecciones',
-                    value: '0',
+                    value: controller.inspectionsCount.value.toString(),
                     color: Colors.green,
                   ),
                 ),
@@ -77,12 +76,12 @@ class HomeView extends GetView<HomeController> {
                   child: _buildSummaryCard(
                     icon: Icons.cloud_upload,
                     title: 'Pendientes',
-                    value: '0',
+                    value: controller.pendingInspectionsCount.value.toString(),
                     color: Colors.orange,
                   ),
                 ),
               ],
-            ),
+            )),
 
             const SizedBox(height: 25),
 
